@@ -1,16 +1,17 @@
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup, ButtonGroupText } from '@/components/ui/button-group'
-import { BACKGROUNDS, backgroundLabel } from '@/lib/backgrounds'
 
 interface BackgroundPickerProps {
+  /** Label for each background, in order. */
+  labels: string[]
   index: number
   onChange: (index: number) => void
 }
 
 /** Previous / next buttons for stepping through the card backgrounds. */
-export function BackgroundPicker({ index, onChange }: BackgroundPickerProps) {
-  const count = BACKGROUNDS.length
+export function BackgroundPicker({ labels, index, onChange }: BackgroundPickerProps) {
+  const count = labels.length
   if (count === 0) return null
 
   // Wrap around at either end.
@@ -24,7 +25,7 @@ export function BackgroundPicker({ index, onChange }: BackgroundPickerProps) {
         <ChevronLeftIcon />
       </Button>
       <ButtonGroupText className="min-w-0 flex-1 justify-center tabular-nums" aria-live="polite">
-        <span className="truncate">{backgroundLabel(BACKGROUNDS[index])}</span>
+        <span className="truncate">{labels[index]}</span>
         <span className="shrink-0 text-muted-foreground">
           {index + 1}/{count}
         </span>

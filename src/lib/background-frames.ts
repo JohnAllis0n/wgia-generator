@@ -43,9 +43,21 @@ function stillPlayer(image: HTMLImageElement): BackgroundPlayer {
   }
 }
 
-export async function openBackground(url: string): Promise<BackgroundPlayer> {
+/**
+ * The MIME type of a background. Built-in ones go by their file extension;
+ * uploaded photos are blob: URLs with no extension, so ask the blob itself.
+ */
+async function backgroundType(url: string): Promise<string | undefined> {
+  if (url.startsWith('blob:')) {
+    const type = (await fetch(url).then((r) => r.blob())).type
+    return Object.values(MIME_TYPES).includes(type) ? type : undefined
+  }
   const extension = url.split('.').pop()?.toLowerCase() ?? ''
-  const type = MIME_TYPES[extension]
+  return MIME_TYPES[extension]
+}
+
+export async function openBackground(url: string): Promise<BackgroundPlayer> {
+  const type = await backgroundType(url)
   const canDecode =
     type !== undefined &&
     typeof ImageDecoder !== 'undefined' &&

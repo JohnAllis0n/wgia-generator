@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BackgroundPicker } from '@/components/background-picker'
 import { CardPreview } from '@/components/card-preview'
 import { ExportButtons } from '@/components/export-buttons'
 import { PageHeading } from '@/components/page-heading'
+import { PhotoUpload } from '@/components/photo-upload'
 import { PlacesInput } from '@/components/places-input'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup, ButtonGroupSeparator } from '@/components/ui/button-group'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { useFavicon } from '@/hooks/use-favicon'
-import { BACKGROUNDS, DEFAULT_BACKGROUND_INDEX } from '@/lib/backgrounds'
+import { BACKGROUNDS, DEFAULT_BACKGROUND_INDEX, backgroundLabel } from '@/lib/backgrounds'
+import { loadImage } from '@/lib/load-image'
 import { COLORS, SUBJECTS, type CardColor, type Subject } from '@/lib/options'
 import { placesForPath } from '@/lib/presets'
 
@@ -21,7 +23,35 @@ export default function App() {
   /** Which place the preview is showing, for the PNG download. */
   const [currentIndex, setCurrentIndex] = useState(0)
   const [backgroundIndex, setBackgroundIndex] = useState(DEFAULT_BACKGROUND_INDEX)
-  const background = BACKGROUNDS[backgroundIndex]
+  /** The user's own photo, if they've picked one. It goes after the built-in backgrounds. */
+  const [upload, setUpload] = useState<{ url: string; name: string } | null>(null)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const backgrounds = upload ? [...BACKGROUNDS, upload.url] : BACKGROUNDS
+  const background = backgrounds[backgroundIndex]
+  const backgroundLabels = backgrounds.map((url) =>
+    url === upload?.url ? upload.name : backgroundLabel(url),
+  )
+
+  // Free the previous photo once it's replaced (or the page goes away).
+  useEffect(() => {
+    if (!upload) return
+    return () => URL.revokeObjectURL(upload.url)
+  }, [upload])
+
+  async function handleUpload(file: File) {
+    setUploadError(null)
+    const url = URL.createObjectURL(file)
+    try {
+      // Check the browser can show it (e.g. HEIC won't open in most browsers).
+      await loadImage(url, { keep: false })
+    } catch {
+      URL.revokeObjectURL(url)
+      setUploadError("Couldn't open that photo. Try a JPEG or PNG.")
+      return
+    }
+    setUpload({ url, name: file.name.replace(/\.[^.]+$/, '') || 'Your photo' })
+    setBackgroundIndex(BACKGROUNDS.length)
+  }
 
   useFavicon(color)
 
@@ -46,7 +76,14 @@ export default function App() {
           onPlaceChange={setCurrentIndex}
           background={background}
         />
-        <BackgroundPicker index={backgroundIndex} onChange={setBackgroundIndex} />
+        <BackgroundPicker
+          labels={backgroundLabels}
+          index={backgroundIndex}
+          onChange={(index) => {
+            setUploadError(null)
+            setBackgroundIndex(index)
+          }}
+        />
       </section>
 
       <section
@@ -97,6 +134,8 @@ export default function App() {
                   </Button>
                 ))}
               </ButtonGroup>
+
+              <PhotoUpload photoName={upload?.name} onUpload={handleUpload} error={uploadError} />
 
               <div className="w-full">
                 <PlacesInput places={places} onChange={setPlaces} />
