@@ -9,6 +9,7 @@ Make "WOR$T GIRL IN \<PLACE\>" cards: 1080×1920 images sized for phone stories.
 - **Places list:** add places, remove them one at a time, or clear them all. Every `S` is shown as `$`. Long names shrink or wrap onto up to three lines, and the headline stays in the same spot.
 - **Typing animation** with a slanted caret. With a single place, it types once and the caret goes away.
 - **Backgrounds:** step through the images in `public/backgrounds` with the < > buttons. Animated GIFs play in the preview.
+- **Your own photo:** "Use your own photo" sets any image from your device as the background. It's added to the end of the background list, and never leaves your device.
 - **Downloads:**
   - **PNG** of the place currently on screen, including the background.
   - **MP4** (1080×1920, 30 fps) of the full typing cycle, with animated backgrounds moving behind the text. It needs a browser that can encode H.264 video (Chrome, Edge or Safari).
@@ -33,7 +34,7 @@ npm run preview   # serve the built site locally
 | Subjects (girl / man) | `SUBJECTS` in `src/lib/options.ts` |
 | Animation timing | `TYPING` in `src/lib/typing.ts` |
 | Card size, padding, text sizes | constants at the top of `src/lib/card.ts` |
-| Default background | `DEFAULT_BACKGROUND_FILE` in `src/lib/backgrounds.ts` |
+| Default background | `DEFAULT_BACKGROUND_FILE` in `vite.config.ts` |
 | Page heading | `HEADING` in `src/components/page-heading.tsx` |
 
 ### Backgrounds

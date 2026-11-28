@@ -119,6 +119,9 @@ export default defineConfig({
   build: {
     // Lets browser dev tools (and Lighthouse) map minified code back to the source.
     sourcemap: true,
+    // The video library (Mediabunny) is a ~760 kB chunk, but it only loads
+    // when someone downloads an MP4, so it doesn't slow down the page.
+    chunkSizeWarningLimit: 800,
   },
   resolve: {
     alias: {

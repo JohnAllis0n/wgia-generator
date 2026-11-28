@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import { CARD_WIDTH, cardFont, headlineFontSize } from '@/lib/card'
+import { COLORS } from '@/lib/options'
 
 const HEADING = 'Wor$t Girl Generator'
 /** The card's red. */
-const HEADING_COLOR = '#e91516'
+const HEADING_COLOR = COLORS[0].value
 
 interface Sizing {
   /** Headline font size as a fraction of the card's width. */
