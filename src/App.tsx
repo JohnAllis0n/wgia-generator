@@ -155,9 +155,17 @@ export default function App() {
           <Card size="sm" className="w-[max(var(--card-width),20rem)] max-w-full">
             <CardContent>
               <p className="text-center text-sm text-muted-foreground">
-                Created By John Alli
-                <span aria-hidden style={{ color: COLORS[0].value }}>$</span>
-                <span className="sr-only">s</span>on
+                Created By{' '}
+                <a
+                  href="https://www.instagram.com/johnallis0n"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-4 hover:text-foreground"
+                >
+                  John Alli
+                  <span aria-hidden style={{ color: COLORS[0].value }}>$</span>
+                  <span className="sr-only">s</span>on
+                </a>
               </p>
               <p className="text-center text-sm text-muted-foreground">
                 Not affiliated with Slayyyter or Sony Music Entertainment.
