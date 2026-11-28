@@ -33,6 +33,8 @@ export function CardPreview({
   // Which background URL has finished loading (shows the skeleton until then).
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
   const backgroundLoaded = loadedUrl === background
+  // The text waits for the background, so it doesn't type over the skeleton.
+  const backgroundReady = !background || backgroundLoaded
 
   // Publish the card's on-screen width as --card-width, so other elements
   // (the page heading) can match the card's text size.
@@ -49,6 +51,10 @@ export function CardPreview({
   // When the current cycle started. Reset only when the places change, so
   // switching subject or colour doesn't restart the animation.
   const startRef = useRef(0)
+  // When the clock was paused (waiting for the font or background), or null
+  // while it's running. Time spent paused is added to startRef on resuming,
+  // so the animation carries on from where it stopped instead of skipping ahead.
+  const pausedAtRef = useRef<number | null>(null)
   // Kept in a ref so a new callback each render doesn't restart the animation.
   const onPlaceChangeRef = useRef(onPlaceChange)
   useEffect(() => {
@@ -56,7 +62,10 @@ export function CardPreview({
   })
 
   useEffect(() => {
-    startRef.current = performance.now()
+    const now = performance.now()
+    startRef.current = now
+    // Start paused; the animation effect below starts the clock once ready.
+    pausedAtRef.current = now
   }, [places])
 
   useEffect(() => {
@@ -99,8 +108,19 @@ export function CardPreview({
       if (running) frameId = requestAnimationFrame(tick)
     }
 
+    if (!backgroundReady) {
+      // Show nothing over the loading skeleton; this effect runs again once
+      // the background has loaded.
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      return
+    }
+
     const resume = () => {
       if (cancelled || !fontReady || running) return
+      if (pausedAtRef.current !== null) {
+        startRef.current += performance.now() - pausedAtRef.current
+        pausedAtRef.current = null
+      }
       running = true
       frameId = requestAnimationFrame(tick)
     }
@@ -128,8 +148,11 @@ export function CardPreview({
       cancelled = true
       observer.disconnect()
       cancelAnimationFrame(frameId)
+      // Pause the clock until the next run is ready (e.g. a new background
+      // is still loading).
+      pausedAtRef.current ??= performance.now()
     }
-  }, [subject, color, places, background])
+  }, [subject, color, places, background, backgroundReady])
 
   // What the card says, for screen readers ("Worst" rather than "Wor$t").
   const label = places.length
