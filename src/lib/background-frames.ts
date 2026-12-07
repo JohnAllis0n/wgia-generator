@@ -1,12 +1,14 @@
 import { loadImage } from '@/lib/load-image'
+import { parseAnimatedWebp, webpCompositor } from '@/lib/webp-frames'
 
 /** Something the card can draw as its background. */
-export type BackgroundImage = HTMLImageElement | VideoFrame | ImageBitmap
+export type BackgroundImage = HTMLImageElement | HTMLCanvasElement | VideoFrame | ImageBitmap
 
 /**
  * Plays a background image frame by frame, for exporting. Animated GIF,
- * WebP and AVIF files give every frame (where the browser can decode them
- * one at a time); anything else is a single frame that lasts forever.
+ * WebP and AVIF files give every frame where the browser has ImageDecoder.
+ * Without it (Safari), animated WebP still does, decoded by hand. Anything
+ * else is a single frame that lasts forever.
  */
 export interface BackgroundPlayer {
   /** The frame showing at the start. */
@@ -56,6 +58,29 @@ async function backgroundType(url: string): Promise<string | undefined> {
   return MIME_TYPES[extension]
 }
 
+/** An animated WebP for browsers without ImageDecoder, or null for a still one. */
+async function webpPlayer(url: string): Promise<BackgroundPlayer | null> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`Failed to load ${url}`)
+  const webp = parseAnimatedWebp(await response.arrayBuffer())
+  if (!webp) return null
+  const compositor = webpCompositor(webp)
+  await compositor.next()
+  return {
+    image: compositor.canvas,
+    get durationMs() {
+      const ms = compositor.frame.durationMs
+      return ms >= MIN_FRAME_MS ? ms : DEFAULT_FRAME_MS
+    },
+    animated: true,
+    next: () => compositor.next(),
+    close: () => {
+      // Frees the canvas's pixels straight away.
+      compositor.canvas.width = 0
+    },
+  }
+}
+
 export async function openBackground(url: string): Promise<BackgroundPlayer> {
   const type = await backgroundType(url)
   const canDecode =
@@ -64,7 +89,14 @@ export async function openBackground(url: string): Promise<BackgroundPlayer> {
     (await ImageDecoder.isTypeSupported(type))
 
   if (!canDecode) {
-    // Browsers without ImageDecoder (or other formats): use it as a still.
+    if (type === 'image/webp') {
+      const player = await webpPlayer(url).catch((error) => {
+        console.error('Could not play the animated WebP', error)
+        return null
+      })
+      if (player) return player
+    }
+    // Other formats in browsers without ImageDecoder: use it as a still.
     return stillPlayer(await loadImage(url, { keep: false }))
   }
 

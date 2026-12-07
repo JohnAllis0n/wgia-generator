@@ -269,7 +269,8 @@ export type CardBackground = BackgroundImage | 'transparent' | undefined
 /** Pixel size of a background image, whatever kind it is. */
 function imageSize(image: BackgroundImage) {
   if (image instanceof HTMLImageElement) return [image.naturalWidth, image.naturalHeight]
-  if (image instanceof ImageBitmap) return [image.width, image.height]
+  if (image instanceof ImageBitmap || image instanceof HTMLCanvasElement)
+    return [image.width, image.height]
   return [image.displayWidth, image.displayHeight]
 }
 
